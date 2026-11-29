@@ -45,10 +45,10 @@ const docsLabel: Record<string, string> = {
 };
 
 const pcrLabel: Record<string, string> = {
-  zh: 'PCR 文档',
-  en: 'PCR documentation',
-  de: 'PCR (Englisch)',
-  fr: 'PCR (anglais)',
+  zh: '天工 PCR',
+  en: 'TianGong PCR',
+  de: 'TianGong PCR (Englisch)',
+  fr: 'TianGong PCR (anglais)',
 };
 
 export function baseOptions(locale: string): BaseLayoutProps {
@@ -69,7 +69,7 @@ export function baseOptions(locale: string): BaseLayoutProps {
       {
         type: 'main',
         text: pcrLabel[locale] ?? pcrLabel.en,
-        url: locale === 'zh' ? 'https://pcr.tiangong.earth/zh/' : 'https://pcr.tiangong.earth/en/',
+        url: locale === 'zh' ? 'https://pcr.tiangong.earth/' : 'https://pcr.tiangong.earth/en/',
         external: true,
       },
     ],

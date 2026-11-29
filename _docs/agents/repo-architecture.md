@@ -61,7 +61,7 @@ The repository publishes a Next.js App Router static export using Fumadocs. Edge
 | `public/spec/<version>/**` | immutable, versioned TIDAS release closure: manifest, index, schema lock, localized schemas, and methodology assets |
 | `scripts/spec-pin.json`, `scripts/sync-versioned-spec.mjs` | pinned release identity and atomic archive-to-public synchronization/verification |
 | `public/img/**`, `public/assets/**`, `public/logo-*.svg` | public media and brand assets |
-| `lib/i18n.ts`, `lib/source.ts`, `lib/layout.shared.tsx`, `lib/metadata.ts`, `lib/seo-policy.mjs` | content loading, navigation, localization, and metadata policy; `seo-policy.mjs` holds the home-path, alternate, page-summary, and breadcrumb rules that `scripts/seo-policy.test.mjs` exercises directly |
+| `lib/i18n.ts`, `lib/source.ts`, `lib/layout.shared.tsx`, `lib/metadata.ts`, `lib/seo-policy.mjs` | content loading, navigation, localization, and metadata policy; `seo-policy.mjs` holds the home-path, alternate, page-summary, JSON-LD (`WebSite`, `TechArticle`, `BreadcrumbList`), and head-meta rules that `scripts/seo-policy.test.mjs` exercises directly |
 | `scripts/build.mjs`, `scripts/check-env.mjs`, `scripts/*.test.mjs`, `scripts/verify-*.mjs` | bounded Node 24 and exact package-tool enforcement, deterministic build pipeline, and static-site gates |
 | `scripts/vendor/workspace-seo/**`, `.gitattributes` | generated shared-checker snapshot consumed read-only; `.gitattributes` pins its line endings so the digest that CI checks stays portable |
 | `edgeone.json` | EdgeOne install, build, output, and Node contract |
@@ -77,6 +77,7 @@ The canonical Chinese home is `/`. The explicit `/zh/` home is generated with ca
 - **Alternates** are emitted only for locales that really publish that page, resolved with `source.getPage`. The default-language counterpart is the `x-default`; when it does not exist the `x-default` is omitted rather than pointed at an unrelated page.
 - **Sitemap** entries list only pages that exist and carry no `lastmod`, because the build's only date is the deployment commit time.
 - **Page summaries** are authored frontmatter first, then the page's own first block of prose after link cleanup; code, JSX, tables, list runs and navigation labels are rejected rather than trimmed into a sentence. A page with neither publishes no page-specific description, so Next inherits the layout's site description. That inherited value is a site default, not a page summary, and `verify:out` reports the URL as editorial content debt without changing indexability or blocking the build.
+- **Structured data and head metadata**: Every locale home emits `WebSite` JSON-LD and every documentation page emits `TechArticle` JSON-LD referencing the shared TianGong Initiative organization (`https://www.tiangong.earth/#organization`), without fabricating deployment dates or site-default descriptions. Document heads emit `<meta name="applicable-device" content="pc,mobile">` merged with the optional build-supplied `BAIDU_SITE_VERIFICATION` marker.
 - **Breadcrumbs** are built from resolved pages only. An ancestor that is a folder without a page of its own is skipped rather than linked to a URL that would 404, and home or index pages emit no trail.
 
 ## Request and build flow
@@ -165,11 +166,7 @@ software save behavior or specification semantics.
 - Locale-labelled English copies are not translations.
 - A merged child PR does not complete workspace delivery.
 
-The shared navigation links to the independently owned PCR methodology library.
-Chinese readers receive its Chinese root; English, German and French readers
-receive its actual English entry, with the destination language identified for
-German/French readers. This entry point does not create additional PCR locales or
-change TIDAS schemas, content ownership, or the four-language TIDAS site contract.
+The shared navigation and static homepage link to all five sibling TianGong sites (Portal, Prism, Docs, PCR, and LCDN). Chinese pages link to canonical sibling Chinese routes (`/` for static siblings Prism, Docs, and PCR; `/zh-CN/lca-database` for Portal; `/` for LCDN) rather than non-canonical `/zh/` aliases. For EN/ZH-only siblings (Prism and PCR), English, German, and French readers receive the English entry (`/en/`), with the destination language identified for German and French readers. These links do not create additional sibling locales or change TIDAS schemas, content ownership, or the four-language TIDAS site contract.
 
 ## Browser language preference
 

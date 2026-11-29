@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { i18nProvider } from 'fumadocs-ui/i18n';
 import { Provider } from '@/components/provider';
 import { toHtmlLang } from '@/lib/i18n';
-import { baiduVerificationMetadata, languageAlternates, localeMetadata, pageImagePath, siteOrigin } from '@/lib/metadata';
+import { headOtherMetadata, languageAlternates, localeMetadata, pageImagePath, siteOrigin } from '@/lib/metadata';
 import { translations } from '@/lib/layout.shared';
 import '@/app/global.css';
 
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     url: '/',
-    siteName: 'TIDAS — TianGong Data System',
+    siteName: localeMetadata.zh.siteName,
     title: localeMetadata.zh.title,
     description: localeMetadata.zh.description,
     locale: localeMetadata.zh.openGraphLocale,
@@ -32,8 +32,8 @@ export const metadata: Metadata = {
   ...(process.env.DEPLOY_ENV !== 'production'
     ? { robots: { index: false, follow: false } }
     : {}),
-  // Optional search-console ownership marker; supplied by the build environment, never hardcoded.
-  ...baiduVerificationMetadata(),
+  // Responsive mobile adaptation plus optional build-supplied search-console ownership marker.
+  other: headOtherMetadata(),
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

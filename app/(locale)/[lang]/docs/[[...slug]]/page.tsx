@@ -10,6 +10,8 @@ import {
   localeMetadata,
   pageDescription,
   pageImagePath,
+  serializeJsonLd,
+  techArticleJsonLd,
   withTrailingSlash,
 } from '@/lib/metadata';
 
@@ -22,20 +24,33 @@ export default async function Page(props: PageProps<'/[lang]/docs/[[...slug]]'>)
 
   const MDX = page.data.body;
   const slugs = params.slug ?? [];
+  const structuredData =
+    typeof page.data.structuredData === 'function' ? undefined : page.data.structuredData;
+  const summary = pageDescription({ description: page.data.description, structuredData });
+  const articleJsonLd = techArticleJsonLd({
+    lang: params.lang,
+    title: page.data.title,
+    description: summary.description,
+    url: page.url,
+  });
   // Crumbs come from resolved pages only; a folder that has no page of its own is skipped rather
   // than linked to a URL that would 404.
   const trail = breadcrumbTrail(params.lang, slugs, (ancestors, lang) => {
     const found = source.getPage(ancestors.length > 0 ? ancestors : undefined, lang);
     return found ? { title: found.data.title, url: found.url } : undefined;
   });
-  const jsonLd = breadcrumbJsonLd(trail);
+  const breadcrumb = breadcrumbJsonLd(trail);
 
   return (
     <DocsPage toc={page.data.toc}>
-      {jsonLd ? (
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(articleJsonLd) }}
+      />
+      {breadcrumb ? (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumb) }}
         />
       ) : null}
       <DocsTitle>{page.data.title}</DocsTitle>
@@ -80,7 +95,7 @@ export async function generateMetadata(
     },
     openGraph: {
       type: 'article',
-      siteName: 'TIDAS — TianGong Data System',
+      siteName: locale.siteName,
       url: canonical,
       title: page.data.title,
       ...descriptionFields,

@@ -134,25 +134,36 @@ const outHtmlFiles = [];
 
 if (headProbes.length === 0) {
   errors.push('no document head was available to check the ownership marker');
-} else if (baiduToken) {
-  const notExact = headProbes.filter((relative) => !read(relative).includes(`content="${baiduToken}"`));
-  if (notExact.length > 0) {
-    errors.push(
-      `the configured baidu-site-verification marker is missing or not exact on ${notExact.length} of ` +
-        `${headProbes.length} document heads (first: ${notExact[0]})`,
-    );
-  } else {
-    passed.push(`baidu-site-verification marker present and exact on ${headProbes.length} document heads`);
-  }
 } else {
-  const carrying = outHtmlFiles.filter((file) => fs.readFileSync(file, 'utf8').includes('baidu-site-verification'));
-  if (carrying.length > 0) {
-    errors.push(
-      `baidu-site-verification appears in ${carrying.length} pages although no marker was configured ` +
-        `(first: ${path.relative(outRoot, carrying[0])}); it must come from the build environment, never from source`,
-    );
+  const missingDeviceMeta = headProbes.filter(
+    (relative) => !/<meta name="applicable-device" content="pc,mobile"\s*\/?>/u.test(read(relative)),
+  );
+  if (missingDeviceMeta.length > 0) {
+    errors.push(`applicable-device meta missing on ${missingDeviceMeta.length} document heads (first: ${missingDeviceMeta[0]})`);
   } else {
-    passed.push(`no baidu-site-verification marker across ${outHtmlFiles.length} pages (not configured)`);
+    passed.push(`applicable-device=pc,mobile meta present on ${headProbes.length} document heads`);
+  }
+
+  if (baiduToken) {
+    const notExact = headProbes.filter((relative) => !read(relative).includes(`content="${baiduToken}"`));
+    if (notExact.length > 0) {
+      errors.push(
+        `the configured baidu-site-verification marker is missing or not exact on ${notExact.length} of ` +
+          `${headProbes.length} document heads (first: ${notExact[0]})`,
+      );
+    } else {
+      passed.push(`baidu-site-verification marker present and exact on ${headProbes.length} document heads`);
+    }
+  } else {
+    const carrying = outHtmlFiles.filter((file) => fs.readFileSync(file, 'utf8').includes('baidu-site-verification'));
+    if (carrying.length > 0) {
+      errors.push(
+        `baidu-site-verification appears in ${carrying.length} pages although no marker was configured ` +
+          `(first: ${path.relative(outRoot, carrying[0])}); it must come from the build environment, never from source`,
+      );
+    } else {
+      passed.push(`no baidu-site-verification marker across ${outHtmlFiles.length} pages (not configured)`);
+    }
   }
 }
 
