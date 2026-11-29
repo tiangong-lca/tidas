@@ -29,8 +29,8 @@ checkPaths:
   - app/**
   - components/**
   - .github/workflows/**
-lastReviewedAt: 2026-11-26
-lastReviewedCommit: 49642fe64263e1f2b65a6528cf71f1068920ea1f
+lastReviewedAt: 2026-11-29
+lastReviewedCommit: bac007cc037b84501edb88d100ca6e5d6b09be91
 lastReviewedNote: "TIDAS #112 and #113. Reviewed the pnpm/setup 3.1.2 immutable pin, explicit runtime and changed cache behavior on the qualified Next.js 16.4.6 site baseline."
 related:
   - ../../AGENTS.md
@@ -79,7 +79,7 @@ expansion, search, keyboard access, alignment and rendering budgets below.
 | metadata, sitemap, robots, search, or OG | inspect generated HTML/endpoints and verify canonical, alternate, locale, commit, and environment consistency |
 | canonical home, explicit `/zh/`, or alternate resolution | baseline plus `pnpm test:seo`; confirm `out/zh/index.html` is Chinese with canonical `/`, no alternate or sitemap entry names `/zh/`, and hosting has no locale redirects |
 | page summary or description coverage | baseline; read the `verify:out` authored/derived/unresolved measurement and its sorted unresolved URL list. Unresolved pages are editorial debt, never a build failure and never an auto-noindex |
-| breadcrumb or structured data | baseline; `verify-site` requires ordered, absolute crumb targets that resolve to real exported pages |
+| breadcrumb or structured data | baseline; `verify-site` requires valid `WebSite` JSON-LD on homes, `TechArticle` JSON-LD on doc pages (both referencing `https://www.tiangong.earth/#organization`), and ordered, absolute `BreadcrumbList` targets that resolve to real exported pages |
 | publication config | baseline with the same environment variables configured in EdgeOne; inspect `edgeone.json` and PR validation workflow |
 | toolchain, package manager, environment checker, or CI actions | clean frozen install, `pnpm test:env`, `pnpm test:toolchain`, lint, typecheck, and full build; require Node `>=24.18.0 <25`, exact pnpm `11.24.0`, exact TypeScript `7.0.2`, EdgeOne `24.18.0`, local `.nvmrc` major `24`, and reviewed executable action commits |
 | search-console ownership marker | build with `BAIDU_SITE_VERIFICATION` set and confirm `verify:out` reports the exact marker on the document heads; build without it and confirm the same gate reports absence across every page. Neither run may print the value |
@@ -108,7 +108,8 @@ for bounded discovery and the live merge-authority check before bot intake.
 - the TIDAS identity, system-map signature, flat taxonomy-table markers, and gradient- and shadow-free custom CSS contract remain present.
 - all four documentation roots retain the TIDAS system-hub and system-matrix markers.
 - every page that declares an hreflang alternate declares the same set in the HTML and in the sitemap, and each target resolves to a real exported file; a page declaring none, or a check that would inspect zero pages, fails rather than passing silently;
-- every `BreadcrumbList` is valid JSON, uses ordered `ListItem` entries, and every crumb is an absolute URL that resolves to a real exported page.
+- every `WebSite`, `TechArticle`, and `BreadcrumbList` JSON-LD payload is valid JSON: locale homes emit `WebSite` and documentation pages emit `TechArticle` referencing `https://www.tiangong.earth/#organization`, and every `BreadcrumbList` uses ordered `ListItem` entries whose absolute URLs resolve to real exported pages;
+- every locale home renders static SSR `<a href>` links to all five required sibling hosts (`www`, `prism`, `docs`, `pcr`, `lcdn`) and no exported page links to non-canonical Chinese `/zh/` aliases on static siblings.
 
 `scripts/content-contract.test.mjs` checks the source-side contracts that must fail before static generation: substantive four-locale section indexes, `pagesIndex` de-duplication, page-tree-derived directories, responsive brand labels, complete Schema inventory coverage and role counts, viewer derivation boundaries, CLI release authority, locale-preserving platform links, beginner-facing homepage and inventory language, four root glossaries, and the boundary between automated checks and professional LCA judgement.
 

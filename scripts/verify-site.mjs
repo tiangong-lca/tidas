@@ -279,22 +279,69 @@ if (!aliasAlternate && !alternateMismatch) {
   passed.push(`${alternatePageCount} pages agree between HTML and sitemap hreflang with real targets`);
 }
 
-// --- BreadcrumbList: only real pages, absolute items, resolvable targets ---
-const crumbs = walk(outRoot, (file) => file.endsWith('.html'))
-  .map((file) => {
-    const html = fs.readFileSync(file, 'utf8');
-    const payload = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/u.exec(html)?.[1];
-    if (!payload) return null;
+// --- Structured data: WebSite on homes, TechArticle + truthful BreadcrumbList on docs ---
+const expectedOrgId = 'https://www.tiangong.earth/#organization';
+const jsonLdEntries = [];
+for (const file of walk(outRoot, (candidate) => candidate.endsWith('.html'))) {
+  const html = fs.readFileSync(file, 'utf8');
+  const relative = path.relative(outRoot, file).split(path.sep).join('/');
+  for (const match of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/gu)) {
     try {
-      const parsed = JSON.parse(decodeHtml(payload));
-      return { relative: path.relative(outRoot, file).split(path.sep).join('/'), parsed };
+      const parsed = JSON.parse(decodeHtml(match[1]));
+      jsonLdEntries.push({ relative, parsed });
     } catch {
-      return { relative: path.relative(outRoot, file).split(path.sep).join('/'), invalid: true };
+      jsonLdEntries.push({ relative, invalid: true });
     }
-  })
-  .filter(Boolean);
-const invalidJsonLd = crumbs.find((crumb) => crumb.invalid);
-const breadcrumbLists = crumbs.filter((crumb) => crumb.parsed?.['@type'] === 'BreadcrumbList');
+  }
+}
+const invalidJsonLd = jsonLdEntries.find((entry) => entry.invalid);
+const websiteSchemas = jsonLdEntries.filter((entry) => entry.parsed?.['@type'] === 'WebSite');
+const techArticles = jsonLdEntries.filter((entry) => entry.parsed?.['@type'] === 'TechArticle');
+const breadcrumbLists = jsonLdEntries.filter((entry) => entry.parsed?.['@type'] === 'BreadcrumbList');
+
+const expectedHomes = ['index.html', 'zh/index.html', 'en/index.html', 'de/index.html', 'fr/index.html'];
+let websiteError = null;
+for (const homeFile of expectedHomes) {
+  const found = websiteSchemas.find((entry) => entry.relative === homeFile);
+  if (!found) {
+    websiteError ??= `${homeFile} is missing WebSite JSON-LD`;
+    continue;
+  }
+  if (found.parsed.publisher?.['@id'] !== expectedOrgId) {
+    websiteError ??= `${homeFile} WebSite publisher @id is ${JSON.stringify(found.parsed.publisher?.['@id'])}, expected ${expectedOrgId}`;
+  }
+  try {
+    const url = new URL(found.parsed.url);
+    if (canonicalOrigin && url.origin !== canonicalOrigin) {
+      websiteError ??= `${homeFile} WebSite url ${found.parsed.url} has a foreign origin`;
+    }
+    const target = resolveOutputFile(url.pathname);
+    if (target.error) websiteError ??= `${homeFile} WebSite url ${url.pathname} has ${target.error}`;
+  } catch {
+    websiteError ??= `${homeFile} WebSite url ${JSON.stringify(found.parsed.url)} is not absolute`;
+  }
+}
+
+let techArticleError = null;
+for (const { relative, parsed } of techArticles) {
+  if (typeof parsed.headline !== 'string' || parsed.headline.trim().length === 0) {
+    techArticleError ??= `${relative} TechArticle is missing headline`;
+  }
+  if (parsed.publisher?.['@id'] !== expectedOrgId) {
+    techArticleError ??= `${relative} TechArticle publisher @id is ${JSON.stringify(parsed.publisher?.['@id'])}, expected ${expectedOrgId}`;
+  }
+  try {
+    const url = new URL(parsed.url);
+    if (canonicalOrigin && url.origin !== canonicalOrigin) {
+      techArticleError ??= `${relative} TechArticle url ${parsed.url} has a foreign origin`;
+    }
+    const target = resolveOutputFile(url.pathname);
+    if (target.error) techArticleError ??= `${relative} TechArticle url ${url.pathname} has ${target.error}`;
+  } catch {
+    techArticleError ??= `${relative} TechArticle url ${JSON.stringify(parsed.url)} is not absolute`;
+  }
+}
+
 let breadcrumbError = null;
 for (const { relative, parsed } of breadcrumbLists) {
   const items = parsed.itemListElement;
@@ -326,12 +373,67 @@ for (const { relative, parsed } of breadcrumbLists) {
     if (target.error) breadcrumbError ??= `${relative} crumb ${pathname} has ${target.error}`;
   }
 }
+if (websiteSchemas.length === 0) errors.push('no WebSite JSON-LD was found; the homepage schema check would be vacuous');
+if (techArticles.length === 0) errors.push('no TechArticle JSON-LD was found; the doc-article schema check would be vacuous');
 if (breadcrumbLists.length === 0) errors.push('no BreadcrumbList was found; the breadcrumb check would be vacuous');
 if (invalidJsonLd) errors.push(`JSON-LD is not valid JSON: ${invalidJsonLd.relative}`);
+if (websiteError) errors.push(`WebSite JSON-LD: ${websiteError}`);
+if (techArticleError) errors.push(`TechArticle JSON-LD: ${techArticleError}`);
 if (breadcrumbError) errors.push(`breadcrumb trail: ${breadcrumbError}`);
-if (!invalidJsonLd && !breadcrumbError) {
-  passed.push(`${breadcrumbLists.length} BreadcrumbList trails use ordered, absolute, real page targets`);
+if (!invalidJsonLd && !websiteError && !techArticleError && !breadcrumbError) {
+  passed.push(
+    `${websiteSchemas.length} WebSite, ${techArticles.length} TechArticle, and ${breadcrumbLists.length} BreadcrumbList JSON-LD payloads verified`,
+  );
 }
+
+// --- Required static SSR sibling links & canonical Chinese targets ---
+const requiredSiblingOrigins = [
+  'https://www.tiangong.earth',
+  'https://prism.tiangong.earth',
+  'https://docs.tiangong.earth',
+  'https://pcr.tiangong.earth',
+  'https://lcdn.tiangong.earth',
+];
+const forbiddenSiblingAliases = new Set([
+  'https://docs.tiangong.earth/zh',
+  'https://docs.tiangong.earth/zh/',
+  'https://pcr.tiangong.earth/zh',
+  'https://pcr.tiangong.earth/zh/',
+  'https://prism.tiangong.earth/zh',
+  'https://prism.tiangong.earth/zh/',
+]);
+let siblingError = null;
+for (const homeFile of expectedHomes) {
+  const html = fs.readFileSync(path.join(outRoot, homeFile), 'utf8');
+  const hrefs = extract(html, /<a\b[^>]*\bhref=["']([^"']+)["'][^>]*>/gi);
+  const origins = new Set(
+    hrefs
+      .map((href) => {
+        try {
+          return new URL(href, linkOrigin).origin;
+        } catch {
+          return null;
+        }
+      })
+      .filter(Boolean),
+  );
+  for (const requiredOrigin of requiredSiblingOrigins) {
+    if (!origins.has(requiredOrigin)) {
+      siblingError ??= `${homeFile} is missing required static SSR sibling link to ${requiredOrigin}`;
+    }
+  }
+}
+for (const file of htmlFiles) {
+  const html = fs.readFileSync(file, 'utf8');
+  const relative = path.relative(outRoot, file).split(path.sep).join('/');
+  for (const href of extract(html, /<a\b[^>]*\bhref=["']([^"']+)["'][^>]*>/gi)) {
+    if (forbiddenSiblingAliases.has(href)) {
+      siblingError ??= `${relative} links to non-canonical Chinese sibling alias ${href}`;
+    }
+  }
+}
+if (siblingError) errors.push(`sibling links: ${siblingError}`);
+else passed.push(`${expectedHomes.length} locale homes expose all 5 canonical sibling links without /zh/ aliases`);
 
 let linkCount = 0;
 let imageCount = 0;

@@ -6,13 +6,19 @@ import {
   breadcrumbJsonLd,
   breadcrumbTrail,
   classifyPageDescription,
+  headOtherMetadata,
   homePath,
   languageAlternates,
+  localeMetadata,
   locales,
   maximumPageDescriptionLength,
+  organizationId,
   pageDescription,
+  serializeJsonLd,
   siteDescription,
   siteOrigin,
+  techArticleJsonLd,
+  websiteJsonLd,
 } from '../lib/seo-policy.mjs';
 
 const prose = (text) => ({ content: text });
@@ -141,7 +147,7 @@ test('breadcrumbs follow resolved pages and skip folders that have no page', () 
   const resolve = (slugs) => pages[slugs.join('/')];
   const trail = breadcrumbTrail('zh', ['core-modules', 'schema', 'schema-content', 'json-schema-flows'], resolve);
   assert.deepEqual(trail, [
-    { name: 'TIDAS — TianGong Data System', url: '/' },
+    { name: 'TIDAS — 天工数据系统', url: '/' },
     { name: 'TIDAS 文档', url: '/zh/docs/' },
     { name: '数据结构', url: '/zh/docs/core-modules/' },
     { name: '流', url: '/zh/docs/core-modules/schema/schema-content/json-schema-flows/' },
@@ -229,4 +235,72 @@ test('no verification token is hardcoded in the policy module or the app layouts
     const source = readFileSync(new URL(relative, import.meta.url), 'utf8');
     assert.doesNotMatch(source, /codeva-/u, `${relative} hardcodes a verification token`);
   }
+});
+
+test('headOtherMetadata emits Baidu mobile adaptation and merges optional verification', () => {
+  assert.deepEqual(withVerification(undefined, headOtherMetadata), {
+    'applicable-device': 'pc,mobile',
+  });
+  assert.deepEqual(withVerification('  codeva-ExampleValue  ', headOtherMetadata), {
+    'applicable-device': 'pc,mobile',
+    'baidu-site-verification': 'codeva-ExampleValue',
+  });
+});
+
+test('WebSite JSON-LD emits canonical locale URLs and shared organization publisher', () => {
+  const expected = {
+    zh: { url: `${siteOrigin}/`, inLanguage: 'zh-CN', name: 'TIDAS — 天工数据系统' },
+    en: { url: `${siteOrigin}/en/`, inLanguage: 'en', name: 'TIDAS — TianGong Data System' },
+    de: { url: `${siteOrigin}/de/`, inLanguage: 'de', name: 'TIDAS — TianGong Data System' },
+    fr: { url: `${siteOrigin}/fr/`, inLanguage: 'fr', name: 'TIDAS — TianGong Data System' },
+  };
+  for (const lang of locales) {
+    const jsonLd = websiteJsonLd(lang);
+    assert.equal(jsonLd['@context'], 'https://schema.org');
+    assert.equal(jsonLd['@type'], 'WebSite');
+    assert.equal(jsonLd['@id'], `${expected[lang].url}#website`);
+    assert.equal(jsonLd.url, expected[lang].url);
+    assert.equal(jsonLd.inLanguage, expected[lang].inLanguage);
+    assert.equal(jsonLd.name, expected[lang].name);
+    assert.equal(jsonLd.description, localeMetadata[lang].description);
+    assert.deepEqual(jsonLd.publisher, { '@id': organizationId });
+    assert.equal(organizationId, 'https://www.tiangong.earth/#organization');
+  }
+});
+
+test('TechArticle JSON-LD references shared organization and omits unresolved descriptions', () => {
+  const withSummary = techArticleJsonLd({
+    lang: 'zh',
+    title: '简介',
+    description: '  TIDAS 简介摘要  ',
+    url: '/zh/docs/intro',
+  });
+  assert.equal(withSummary['@context'], 'https://schema.org');
+  assert.equal(withSummary['@type'], 'TechArticle');
+  assert.equal(withSummary.headline, '简介');
+  assert.equal(withSummary.description, 'TIDAS 简介摘要');
+  assert.equal(withSummary.url, `${siteOrigin}/zh/docs/intro/`);
+  assert.deepEqual(withSummary.mainEntityOfPage, {
+    '@type': 'WebPage',
+    '@id': `${siteOrigin}/zh/docs/intro/`,
+  });
+  assert.equal(withSummary.inLanguage, 'zh-CN');
+  assert.deepEqual(withSummary.isPartOf, { '@id': `${siteOrigin}/#website` });
+  assert.deepEqual(withSummary.publisher, { '@id': organizationId });
+
+  const unresolved = techArticleJsonLd({
+    lang: 'en',
+    title: 'Index',
+    description: undefined,
+    url: '/en/docs',
+  });
+  assert.equal('description' in unresolved, false);
+  assert.deepEqual(unresolved.isPartOf, { '@id': `${siteOrigin}/en/#website` });
+  assert.deepEqual(unresolved.publisher, { '@id': organizationId });
+});
+
+test('serializeJsonLd escapes closing script hazards cleanly', () => {
+  const serialized = serializeJsonLd({ headline: '</script><script>alert(1)</script>' });
+  assert.equal(serialized.includes('</script>'), false);
+  assert.deepEqual(JSON.parse(serialized), { headline: '</script><script>alert(1)</script>' });
 });
