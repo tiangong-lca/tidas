@@ -30,9 +30,9 @@ checkPaths:
   - public/schemas/**
   - scripts/**
   - .github/workflows/**
-lastReviewedAt: 2026-11-29
-lastReviewedCommit: bac007cc037b84501edb88d100ca6e5d6b09be91
-lastReviewedNote: "TIDAS #112 and #113. Reviewed the pnpm/setup 3.1.2 immutable pin, explicit runtime and changed cache behavior on the qualified Next.js 16.4.6 site baseline."
+lastReviewedAt: 2026-12-02
+lastReviewedCommit: b6b2025d6d1282f71e73f58e54054d334347b645
+lastReviewedNote: "TIDAS #125: reviewed four-locale tidas-to-ai MCP repository links updated from linancn/tiangong-lca-mcp to tiangong-lca/mcp; repo ownership and validation contracts unchanged."
 related:
   - .docpact/config.yaml
   - _docs/agents/repo-validation.md
