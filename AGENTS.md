@@ -30,8 +30,8 @@ checkPaths:
   - public/schemas/**
   - scripts/**
   - .github/workflows/**
-lastReviewedAt: 2026-12-02
-lastReviewedCommit: b6b2025d6d1282f71e73f58e54054d334347b645
+lastReviewedAt: 2026-12-06
+lastReviewedCommit: ce69f0d149838b2afe6a05d6be0a492d581a2bfc
 lastReviewedNote: "TIDAS #125: reviewed four-locale tidas-to-ai MCP repository links updated from linancn/tiangong-lca-mcp to tiangong-lca/mcp; repo ownership and validation contracts unchanged."
 related:
   - .docpact/config.yaml
