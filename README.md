@@ -23,8 +23,8 @@ checkPaths:
   - content/docs/**
   - scripts/**
   - .github/workflows/publish-docs.yml
-lastReviewedAt: 2026-11-29
-lastReviewedCommit: bac007cc037b84501edb88d100ca6e5d6b09be91
+lastReviewedAt: 2026-12-06
+lastReviewedCommit: ce69f0d149838b2afe6a05d6be0a492d581a2bfc
 lastReviewedNote: "TIDAS #112 and #113. Reviewed the pnpm/setup 3.1.2 immutable pin, explicit runtime and changed cache behavior on the qualified Next.js 16.4.6 site baseline."
 ---
 
