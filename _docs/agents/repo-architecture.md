@@ -28,7 +28,7 @@ checkPaths:
   - edgeone.json
   - .github/workflows/publish-docs.yml
 lastReviewedAt: 2026-12-06
-lastReviewedCommit: ce69f0d149838b2afe6a05d6be0a492d581a2bfc
+lastReviewedCommit: b43d87edd6e4281c2d9285b0c80d3bd587946a67
 lastReviewedNote: "TIDAS #125: reviewed four-locale tidas-to-ai MCP repository links updated from linancn/tiangong-lca-mcp to tiangong-lca/mcp; repository architecture unchanged."
 related:
   - ../../AGENTS.md

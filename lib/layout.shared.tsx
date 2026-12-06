@@ -22,8 +22,8 @@ export const translations = i18n
       'Previous Page(pagination)': 'Vorherige Seite',
       'No results found(search dialog)': 'Keine Ergebnisse gefunden',
       'Choose a language(language switcher)': 'Sprache wählen',
-      'Back to Home(404 page)': 'Zurück zur Startseite',
-      'Page Not Found(404 page)': 'Seite nicht gefunden',
+      'Back to Home(404 not found page)': 'Zurück zur Startseite',
+      'Page Not Found(404 not found page)': 'Seite nicht gefunden',
     },
     fr: {
       displayName: 'Français',
@@ -32,8 +32,8 @@ export const translations = i18n
       'Previous Page(pagination)': 'Page précédente',
       'No results found(search dialog)': 'Aucun résultat trouvé',
       'Choose a language(language switcher)': 'Choisir une langue',
-      'Back to Home(404 page)': "Retour à l'accueil",
-      'Page Not Found(404 page)': 'Page introuvable',
+      'Back to Home(404 not found page)': "Retour à l'accueil",
+      'Page Not Found(404 not found page)': 'Page introuvable',
     },
   });
 
