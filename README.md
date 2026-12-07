@@ -23,9 +23,9 @@ checkPaths:
   - content/docs/**
   - scripts/**
   - .github/workflows/publish-docs.yml
-lastReviewedAt: 2026-12-06
-lastReviewedCommit: b43d87edd6e4281c2d9285b0c80d3bd587946a67
-lastReviewedNote: "TIDAS #112 and #113. Reviewed the pnpm/setup 3.1.2 immutable pin, explicit runtime and changed cache behavior on the qualified Next.js 16.4.6 site baseline."
+lastReviewedAt: 2026-12-07
+lastReviewedCommit: 4fa7eb410def871935a6d2c0b0c8d09dced7cdea
+lastReviewedNote: "TIDAS #134: updated NEXT_PUBLIC_SEARCH_MODE contract to static-only after removing unused algoliasearch dependency/branch, and reviewed Tier-3 test and asset cleanup changes."
 ---
 
 Historical review note, 2026-08-25: Issue #56 confirmed the pnpm/Fumadocs setup with exact pnpm 11.23.0, while `.nvmrc`, `package.json`, and `edgeone.json` remained the version authorities.
@@ -84,7 +84,7 @@ origin, and search mode inputs.
 | `SOURCE_DATE_EPOCH` | Unix commit timestamp; derived from Git when omitted |
 | `DEPLOY_ENV` | `ci`, `preview`, or `production` |
 | `CANONICAL_ORIGIN` | origin without a trailing path; production is `https://tidas.tiangong.earth` |
-| `NEXT_PUBLIC_SEARCH_MODE` | `static`, or explicitly configured `algolia` in production |
+| `NEXT_PUBLIC_SEARCH_MODE` | `static` |
 | `BAIDU_SITE_VERIFICATION` | optional search-console ownership marker for the deployed site. Omitted, no marker is published; the value is never hardcoded in this repository, and gates report its presence or a mismatch without echoing it |
 
 `pnpm build` produces `out/` and runs both output-contract and site-quality

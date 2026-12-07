@@ -478,16 +478,6 @@ html {
   font-size: clamp(1.5rem, 3vw, 2.2rem);
 }
 
-.docs-pagination {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  min-width: 0;
-}
-
-.docs-pagination > * {
-  min-width: 0;
-  overflow: hidden;
-}
-
 .schema-explorer {
   margin-block: 1.5rem;
   border: 1px solid var(--system-line);
@@ -877,10 +867,6 @@ html {
 
   .tidas-system-capabilities span:nth-child(n + 3) {
     border-top: 1px solid var(--system-line);
-  }
-
-  .docs-pagination {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .schema-explorer-header {

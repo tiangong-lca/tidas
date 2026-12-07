@@ -8,7 +8,6 @@ export const categoryBases: readonly string[] = [
   'core-modules/schema/schema-content',
   'tool',
   'integration',
-  'platform',
   'use-case',
   'faq',
 ];

@@ -247,13 +247,18 @@ async function writeAtomic(outputRoot, files) {
 }
 
 async function resolveArchive(explicit, { fetchRemote = true } = {}) {
-  const candidates = [
-    explicit,
-    process.env.TIDAS_SPEC_ARCHIVE_PATH,
-    path.join(repositoryRoot, '..', 'tidas-spec', 'release', pin.archiveFile),
-    path.join(repositoryRoot, '..', '..', '.codex-worktrees', 'tidas-spec-1', 'release', pin.archiveFile),
-  ].filter(Boolean);
-  for (const candidate of candidates) if (await exists(candidate)) return readFile(candidate);
+  const requested = explicit !== undefined ? explicit : process.env.TIDAS_SPEC_ARCHIVE_PATH;
+  if (requested !== undefined && requested !== '') {
+    if (!(await exists(requested))) {
+      fail(`explicit archive path does not exist: ${requested}`);
+    }
+    return readFile(requested);
+  }
+  if (explicit === '') {
+    fail('explicit archive path must not be empty');
+  }
+  const sibling = path.join(repositoryRoot, '..', 'tidas-spec', 'release', pin.archiveFile);
+  if (await exists(sibling)) return readFile(sibling);
   if (!fetchRemote) return undefined;
   if (!pin.archiveUrl.startsWith('https://')) fail('archiveUrl must be an HTTPS URL');
   const response = await fetch(pin.archiveUrl);
@@ -262,7 +267,8 @@ async function resolveArchive(explicit, { fetchRemote = true } = {}) {
 }
 
 export async function run({ archivePath, verifyOnly = false, outputRoot = path.join(repositoryRoot, pin.versionedPublicRoot) } = {}) {
-  if (verifyOnly && !archivePath && !process.env.TIDAS_SPEC_ARCHIVE_PATH) {
+  const hasExplicitArchive = archivePath !== undefined || Boolean(process.env.TIDAS_SPEC_ARCHIVE_PATH);
+  if (verifyOnly && !hasExplicitArchive) {
     const candidate = await verifyTrackedOutput(outputRoot);
     return {
       outputRoot,
@@ -273,17 +279,9 @@ export async function run({ archivePath, verifyOnly = false, outputRoot = path.j
       mode: 'verify-tracked',
     };
   }
-  const archive = await resolveArchive(archivePath, { fetchRemote: !verifyOnly });
-  if (!archive && verifyOnly) {
-    const candidate = await verifyTrackedOutput(outputRoot);
-    return {
-      outputRoot,
-      version: pin.version,
-      archiveSha256: candidate.archiveSha256,
-      manifestSha256: candidate.manifestSha256,
-      assetCount: candidate.assets.length,
-      mode: 'verify-tracked',
-    };
+  const archive = await resolveArchive(archivePath, { fetchRemote: !verifyOnly && !hasExplicitArchive });
+  if (!archive) {
+    fail('could not locate a spec archive');
   }
   const candidate = verifyCandidate(archive);
   const files = expectedOutput(candidate);
@@ -309,7 +307,8 @@ function option(name) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const verifyOnly = process.argv.includes('--verify') || process.argv.includes('--check');
-  const archivePath = option('--archive');
+  const hasArchiveFlag = process.argv.includes('--archive');
+  const archivePath = hasArchiveFlag ? (option('--archive') ?? '') : undefined;
   const outputRoot = option('--output-root');
   run({ archivePath, verifyOnly, outputRoot: outputRoot ? path.resolve(outputRoot) : undefined })
     .then((result) => console.log(JSON.stringify(result, null, 2)))

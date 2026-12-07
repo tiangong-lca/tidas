@@ -7,14 +7,16 @@ const root = path.resolve(import.meta.dirname, '..');
 const outRoot = path.join(root, 'out');
 const docsRoot = path.join(root, 'content', 'docs');
 const canonicalOrigin = process.env.CANONICAL_ORIGIN;
-const productionOrigin = 'https://tidas.tiangong.earth';
-const linkOrigin = (() => {
+const parsedCanonicalOrigin = (() => {
+  if (!canonicalOrigin) return null;
   try {
     return new URL(canonicalOrigin).origin;
   } catch {
-    return 'https://tidas.invalid';
+    return null;
   }
 })();
+const productionOrigin = 'https://tidas.tiangong.earth';
+const linkOrigin = parsedCanonicalOrigin ?? 'https://tidas.invalid';
 const internalOrigins = new Set([linkOrigin, productionOrigin]);
 const errors = [];
 const passed = [];
@@ -197,7 +199,7 @@ for (const file of walk(outRoot, (candidate) => candidate.endsWith('.md') || can
 passed.push('no retired /static tree or source Markdown leak');
 
 const sitemapPath = path.join(outRoot, 'sitemap.xml');
-if (!canonicalOrigin || !fs.existsSync(sitemapPath)) {
+if (!parsedCanonicalOrigin || !fs.existsSync(sitemapPath)) {
   errors.push('canonical origin or sitemap.xml is unavailable for alternate-link validation');
 } else {
   const sitemap = fs.readFileSync(sitemapPath, 'utf8');
@@ -205,7 +207,7 @@ if (!canonicalOrigin || !fs.existsSync(sitemapPath)) {
   if (alternateUrls.length === 0) errors.push('sitemap.xml has no hreflang alternate URLs');
   for (const href of alternateUrls) {
     try {
-      if (new URL(href).origin !== canonicalOrigin) errors.push(`sitemap alternate has wrong origin: ${href}`);
+      if (new URL(href).origin !== parsedCanonicalOrigin) errors.push(`sitemap alternate has wrong origin: ${href}`);
     } catch {
       errors.push(`sitemap alternate is not absolute: ${href}`);
     }
@@ -253,7 +255,7 @@ for (const htmlFile of walk(outRoot, (file) => file.endsWith('.html'))) {
     let pathname;
     try {
       const url = new URL(href);
-      if (canonicalOrigin && url.origin !== canonicalOrigin) {
+      if (parsedCanonicalOrigin && url.origin !== parsedCanonicalOrigin) {
         aliasAlternate ??= `${relative} declares a foreign alternate ${href}`;
         continue;
       }
@@ -266,16 +268,18 @@ for (const htmlFile of walk(outRoot, (file) => file.endsWith('.html'))) {
     const target = resolveOutputFile(pathname);
     if (target.error) aliasAlternate ??= `${relative} alternate ${pathname} has ${target.error}`;
   }
-  const loc = new URL(routeForHtml(htmlFile), canonicalOrigin).href;
-  const inSitemap = sitemapByUrl.get(loc);
-  if (inSitemap && JSON.stringify(inSitemap) !== JSON.stringify(declared)) {
-    alternateMismatch ??= `${relative} HTML ${JSON.stringify(declared)} != sitemap ${JSON.stringify(inSitemap)}`;
+  if (parsedCanonicalOrigin) {
+    const loc = new URL(routeForHtml(htmlFile), parsedCanonicalOrigin).href;
+    const inSitemap = sitemapByUrl.get(loc);
+    if (inSitemap && JSON.stringify(inSitemap) !== JSON.stringify(declared)) {
+      alternateMismatch ??= `${relative} HTML ${JSON.stringify(declared)} != sitemap ${JSON.stringify(inSitemap)}`;
+    }
   }
 }
 if (alternatePageCount === 0) errors.push('no page declared an hreflang alternate; the HTML check would be vacuous');
 if (aliasAlternate) errors.push(`hreflang target: ${aliasAlternate}`);
 if (alternateMismatch) errors.push(`hreflang disagreement between HTML and sitemap: ${alternateMismatch}`);
-if (!aliasAlternate && !alternateMismatch) {
+if (!aliasAlternate && !alternateMismatch && parsedCanonicalOrigin) {
   passed.push(`${alternatePageCount} pages agree between HTML and sitemap hreflang with real targets`);
 }
 
@@ -312,7 +316,7 @@ for (const homeFile of expectedHomes) {
   }
   try {
     const url = new URL(found.parsed.url);
-    if (canonicalOrigin && url.origin !== canonicalOrigin) {
+    if (parsedCanonicalOrigin && url.origin !== parsedCanonicalOrigin) {
       websiteError ??= `${homeFile} WebSite url ${found.parsed.url} has a foreign origin`;
     }
     const target = resolveOutputFile(url.pathname);
@@ -332,7 +336,7 @@ for (const { relative, parsed } of techArticles) {
   }
   try {
     const url = new URL(parsed.url);
-    if (canonicalOrigin && url.origin !== canonicalOrigin) {
+    if (parsedCanonicalOrigin && url.origin !== parsedCanonicalOrigin) {
       techArticleError ??= `${relative} TechArticle url ${parsed.url} has a foreign origin`;
     }
     const target = resolveOutputFile(url.pathname);
@@ -360,7 +364,7 @@ for (const { relative, parsed } of breadcrumbLists) {
     let pathname;
     try {
       const url = new URL(item.item);
-      if (canonicalOrigin && url.origin !== canonicalOrigin) {
+      if (parsedCanonicalOrigin && url.origin !== parsedCanonicalOrigin) {
         breadcrumbError ??= `${relative} crumb ${item.item} has a foreign origin`;
         continue;
       }
@@ -506,7 +510,10 @@ passed.push(`${imageCount} rendered image references resolve`);
 passed.push('schema HTML, element, button, and semantic-label budgets');
 
 const mdxFiles = walk(docsRoot, (file) => file.endsWith('.mdx'));
-const metaFiles = walk(docsRoot, (file) => /\/meta(?:\.(?:en|de|fr))?\.json$/.test(file));
+const metaFiles = walk(docsRoot, (file) => /^meta(?:\.(?:en|de|fr))?\.json$/.test(path.basename(file)));
+if (metaFiles.length === 0) {
+  errors.push('no localized folder meta*.json files were found; navigation check would be vacuous');
+}
 let declaredNavigationPages = 0;
 for (const file of metaFiles) {
   const relative = path.relative(root, file);
