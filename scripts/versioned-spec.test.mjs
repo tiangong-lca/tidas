@@ -56,3 +56,34 @@ test('archive parser preserves regular file bytes', () => {
   const members = parseArchive(archive([['package/spec-manifest.json', Buffer.from('{"ok":true}')]]));
   assert.deepEqual(members.get('package/spec-manifest.json'), Buffer.from('{"ok":true}'));
 });
+
+test('explicit missing archivePath fails fast without falling back to sibling repos or tracked output', async () => {
+  const missingPath = path.join(root, 'does-not-exist-spec-archive.tgz');
+  await assert.rejects(
+    () => run({ archivePath: missingPath, verifyOnly: true }),
+    /explicit archive path does not exist/u,
+  );
+  await assert.rejects(
+    () => run({ archivePath: missingPath, verifyOnly: false }),
+    /explicit archive path does not exist/u,
+  );
+});
+
+test('explicit missing TIDAS_SPEC_ARCHIVE_PATH fails fast without falling back', async () => {
+  const previous = process.env.TIDAS_SPEC_ARCHIVE_PATH;
+  process.env.TIDAS_SPEC_ARCHIVE_PATH = path.join(root, 'does-not-exist-env-archive.tgz');
+  try {
+    await assert.rejects(
+      () => run({ verifyOnly: true }),
+      /explicit archive path does not exist/u,
+    );
+  } finally {
+    if (previous === undefined) delete process.env.TIDAS_SPEC_ARCHIVE_PATH;
+    else process.env.TIDAS_SPEC_ARCHIVE_PATH = previous;
+  }
+});
+
+test('sync-versioned-spec does not hardcode developer worktree fallback paths', async () => {
+  const source = await readFile(path.join(root, 'scripts', 'sync-versioned-spec.mjs'), 'utf8');
+  assert.doesNotMatch(source, /\.codex-worktrees/u);
+});

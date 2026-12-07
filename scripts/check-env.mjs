@@ -172,42 +172,10 @@ export function main() {
 
   // --- SEARCH_MODE ---
   const searchMode = process.env.NEXT_PUBLIC_SEARCH_MODE;
-  if (!['static', 'algolia'].includes(searchMode)) {
+  if (searchMode !== 'static') {
     errors.push(
-      `NEXT_PUBLIC_SEARCH_MODE invalid: ${JSON.stringify(searchMode ?? null)} (need static|algolia)`,
+      `NEXT_PUBLIC_SEARCH_MODE invalid: ${JSON.stringify(searchMode ?? null)} (need static)`,
     );
-  }
-  // tidas 无 Algolia 应用：static 搜索在全环境可用；algolia 模式仅在显式配置后启用
-  if (searchMode === 'algolia' && deployEnv !== 'production') {
-    errors.push(
-      `SEARCH_MODE/DEPLOY_ENV mismatch: algolia with ${deployEnv} (algolia only for production)`,
-    );
-  }
-
-  // --- Algolia 公共变量 ---
-  const algoliaPublic = {
-    NEXT_PUBLIC_ALGOLIA_APP_ID: process.env.NEXT_PUBLIC_ALGOLIA_APP_ID,
-    NEXT_PUBLIC_ALGOLIA_SEARCH_KEY: process.env.NEXT_PUBLIC_ALGOLIA_SEARCH_KEY,
-    NEXT_PUBLIC_ALGOLIA_INDEX_NAME: process.env.NEXT_PUBLIC_ALGOLIA_INDEX_NAME,
-  };
-  if (searchMode === 'static') {
-    for (const [name, value] of Object.entries(algoliaPublic)) {
-      if (value) errors.push(`NEXT_PUBLIC_SEARCH_MODE=static but ${name} is set`);
-    }
-  } else if (searchMode === 'algolia') {
-    if (!algoliaPublic.NEXT_PUBLIC_ALGOLIA_APP_ID) {
-      errors.push('NEXT_PUBLIC_ALGOLIA_APP_ID required in algolia mode');
-    }
-    if (!algoliaPublic.NEXT_PUBLIC_ALGOLIA_SEARCH_KEY) {
-      errors.push('NEXT_PUBLIC_ALGOLIA_SEARCH_KEY required in algolia mode');
-    }
-    if (algoliaPublic.NEXT_PUBLIC_ALGOLIA_INDEX_NAME !== 'tiangong-lca-docs') {
-      errors.push(
-        `NEXT_PUBLIC_ALGOLIA_INDEX_NAME must be 'tiangong-lca-docs', got ${JSON.stringify(
-          algoliaPublic.NEXT_PUBLIC_ALGOLIA_INDEX_NAME ?? null,
-        )}`,
-      );
-    }
   }
 
   for (const line of info) console.log(`[check-env] ${line}`);

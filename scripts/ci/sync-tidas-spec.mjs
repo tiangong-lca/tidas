@@ -84,7 +84,6 @@ async function loadSource(specRoot, specCommit, publicRoot) {
     manifestSha256,
     manifest,
     assets,
-    viewerProjectionSha256: sha256(viewerBytes),
     metadata: {
       schema: 'tiangong-lca.tidas-site-spec-source.v1',
       spec_repository: 'https://github.com/tiangong-lca/tidas-spec',
@@ -126,8 +125,6 @@ async function assertCurrent({ source, publicRoot, metadataPath }) {
     const actual = await readFile(path.join(publicRoot, name)).catch(() => fail(`public schema is missing: ${name}`));
     if (!actual.equals(expected.bytes)) fail(`public schema differs from canonical source: ${name}`);
   }
-  const viewer = await readFile(path.join(publicRoot, projectionFile));
-  if (sha256(viewer) !== source.viewerProjectionSha256) fail('viewer projection changed without updating its explicit projection evidence');
 }
 
 export async function sync({ specRoot, specCommit, publicRoot = defaultPublicRoot, metadataPath = defaultMetadataPath, write = false, check = false } = {}) {

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
@@ -151,6 +152,43 @@ test('schema inventory covers every published JSON asset and reconciles its coun
       assert.match(read(pagePath), new RegExp(asset.file.replaceAll('.', '\\.'), 'u'), `${asset.file}: absent from ${pagePath}`);
     }
   }
+});
+
+test('public schemas and viewer projection match offline SHA-256 digests in tidas-spec-source.json', () => {
+  const sourceIdentity = readJson('content/tidas-spec-source.json');
+  const sha256File = (fileName) => createHash('sha256')
+    .update(fs.readFileSync(path.join(repositoryRoot, 'public', 'schemas', fileName)))
+    .digest('hex');
+
+  const published = fs
+    .readdirSync(path.join(repositoryRoot, 'public', 'schemas'))
+    .filter((fileName) => fileName.endsWith('.json'))
+    .sort();
+  const declaredNames = [
+    ...sourceIdentity.schemas.map((entry) => entry.name),
+    sourceIdentity.viewer_projection.file,
+  ].sort();
+
+  assert.equal(sourceIdentity.schemas.length, 18);
+  assert.deepEqual(declaredNames, published, 'tidas-spec-source.json must cover all 18 normative schemas plus viewer projection');
+
+  for (const entry of sourceIdentity.schemas) {
+    assert.match(entry.sha256, /^[0-9a-f]{64}$/u, `${entry.name}: invalid recorded SHA-256`);
+    assert.equal(
+      sha256File(entry.name),
+      entry.sha256,
+      `public/schemas/${entry.name} SHA-256 drifted from content/tidas-spec-source.json`,
+    );
+  }
+
+  assert.equal(sourceIdentity.viewer_projection.file, 'tidas_data_types_viewer.json');
+  assert.equal(sourceIdentity.viewer_projection.normative, false);
+  assert.match(sourceIdentity.viewer_projection.sha256, /^[0-9a-f]{64}$/u);
+  assert.equal(
+    sha256File(sourceIdentity.viewer_projection.file),
+    sourceIdentity.viewer_projection.sha256,
+    `public/schemas/${sourceIdentity.viewer_projection.file} SHA-256 drifted from content/tidas-spec-source.json`,
+  );
 });
 
 test('public Schema counts come from the inventory and docs do not pin a CLI release', () => {

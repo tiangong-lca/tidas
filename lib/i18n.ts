@@ -7,13 +7,6 @@ export const i18n = defineI18n({
   fallbackLanguage: null,
 });
 
-export const languageNames: Record<string, string> = {
-  zh: '中文',
-  en: 'English',
-  de: 'Deutsch',
-  fr: 'Français',
-};
-
 export function toHtmlLang(lang: string): string {
   return lang === 'zh' ? 'zh-CN' : lang;
 }

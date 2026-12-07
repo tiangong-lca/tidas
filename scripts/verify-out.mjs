@@ -26,7 +26,6 @@ if (!fs.existsSync(outRoot)) {
 
 // 1. 全量 HTML 路由（从 out/ 目录结构推导预期）
 const locales = ['zh', 'en', 'de', 'fr'];
-const categoryBases = ['core-modules', 'tool', 'integration', 'use-case', 'faq'];
 // zh/en 21 正文页 × 4 locale + 分类页 × 4 + docs index × 4 + 语言入口 4 + 根 1
 // 总计 = 4×21 + 4×7(含 core-modules/schema/schema-content 子分类) + 4 + 4 + 1
 
@@ -205,8 +204,13 @@ else {
   );
 }
 
-// 8b. 已退役路径必须保持 404：不得重新生成
-for (const retired of ['docs/intro/integration', 'docs/intro/use-case']) {
+// 8b. 已退役路径必须保持 404：不得重新生成（根路径与全部 4 个语言前缀）
+const retiredSuffixes = ['docs/intro/integration', 'docs/intro/use-case'];
+const retiredPaths = [
+  ...retiredSuffixes,
+  ...locales.flatMap((locale) => retiredSuffixes.map((suffix) => `${locale}/${suffix}`)),
+];
+for (const retired of retiredPaths) {
   if (!exists(retired) && !exists(`${retired}/index.html`)) passed.push(`retired ${retired} stays absent`);
   else errors.push(`retired path ${retired} was regenerated into the export`);
 }

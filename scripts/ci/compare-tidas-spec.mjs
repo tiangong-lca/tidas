@@ -9,11 +9,12 @@
 
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
+import { fileURLToPath } from 'node:url';
 
-const repoRoot = path.resolve(new URL('../..', import.meta.url).pathname);
+const repoRoot = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const publicSchemaRoot = path.join(repoRoot, 'public', 'schemas');
 const defaultSpecRoots = [path.join(repoRoot, 'tidas-spec'), path.join(repoRoot, '..', 'tidas-spec')];
 
@@ -36,24 +37,28 @@ function joinPointer(parent, token) {
   return `${parent}/${escapePointer(token)}`;
 }
 
-function shortValue(value) {
+export function shortValue(value) {
+  if (value === undefined) return null;
   const encoded = JSON.stringify(value);
+  if (encoded === undefined) return null;
   if (encoded.length <= 600) return value;
   return { truncated: true, sha256: sha256(Buffer.from(encoded)), length: encoded.length };
 }
 
-function itemIdentity(value) {
+export function itemIdentity(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   if (Object.hasOwn(value, 'const')) return `const:${JSON.stringify(value.const)}`;
   if (Object.hasOwn(value, '$ref')) return `ref:${value.$ref}`;
   const properties = value.properties;
   if (properties && typeof properties === 'object' && !Array.isArray(properties)) {
+    const constProperties = [];
     for (const name of Object.keys(properties).sort()) {
       const candidate = properties[name];
       if (candidate && typeof candidate === 'object' && Object.hasOwn(candidate, 'const')) {
-        return `property-const:${name}:${JSON.stringify(candidate.const)}`;
+        constProperties.push(`${name}:${JSON.stringify(candidate.const)}`);
       }
     }
+    if (constProperties.length > 0) return `property-const:${constProperties.join(',')}`;
     return `properties:${Object.keys(properties).sort().join(',')}`;
   }
   if (value.type && Object.keys(value).every((key) => key === 'type' || key === 'description')) return `type:${value.type}`;
@@ -68,7 +73,7 @@ function category(pointer, kind) {
   return 'other-schema-keyword';
 }
 
-function compare(left, right, at, differences) {
+export function compare(left, right, at, differences) {
   if (typeof left !== typeof right || Array.isArray(left) !== Array.isArray(right) || (left && typeof left === 'object' && right === null) || (left === null && right && typeof right === 'object')) {
     differences.push({ pointer: at || '/', kind: 'value', category: category(at, 'value'), left: shortValue(left), right: shortValue(right) });
     return;
@@ -99,19 +104,52 @@ function compare(left, right, at, differences) {
       return;
     }
     if (['oneOf', 'anyOf', 'allOf'].includes(keyword)) {
-      const index = (values) => new Map(values.map((value) => [itemIdentity(value) || JSON.stringify(value), value]));
+      const index = (values) => {
+        const buckets = new Map();
+        for (const value of values) {
+          const key = itemIdentity(value) || JSON.stringify(value);
+          let entries = buckets.get(key);
+          if (!entries) {
+            entries = [];
+            buckets.set(key, entries);
+          }
+          entries.push(value);
+        }
+        return buckets;
+      };
       const leftIndex = index(left);
       const rightIndex = index(right);
       for (const key of [...new Set([...leftIndex.keys(), ...rightIndex.keys()])].sort()) {
-        const child = joinPointer(at, key);
-        if (!leftIndex.has(key)) differences.push({ pointer: child, kind: 'missing', category: 'structure', left: null, right: shortValue(rightIndex.get(key)) });
-        else if (!rightIndex.has(key)) differences.push({ pointer: child, kind: 'extra', category: 'structure', left: shortValue(leftIndex.get(key)), right: null });
-        else compare(leftIndex.get(key), rightIndex.get(key), child, differences);
+        const leftEntries = leftIndex.get(key) ?? [];
+        const rightEntries = rightIndex.get(key) ?? [];
+        const count = Math.max(leftEntries.length, rightEntries.length);
+        for (let i = 0; i < count; i += 1) {
+          const child = count === 1 ? joinPointer(at, key) : joinPointer(at, `${key}#${i}`);
+          if (i >= leftEntries.length) {
+            differences.push({ pointer: child, kind: 'missing', category: 'structure', left: null, right: shortValue(rightEntries[i]) });
+          } else if (i >= rightEntries.length) {
+            differences.push({ pointer: child, kind: 'extra', category: 'structure', left: shortValue(leftEntries[i]), right: null });
+          } else {
+            compare(leftEntries[i], rightEntries[i], child, differences);
+          }
+        }
       }
       return;
     }
-    if (left.length !== right.length) differences.push({ pointer: at || '/', kind: 'value', category: 'other-schema-keyword', left: left.length, right: right.length });
-    left.forEach((value, index) => compare(value, right[index], joinPointer(at, index), differences));
+    const maxLength = Math.max(left.length, right.length);
+    if (left.length !== right.length) {
+      differences.push({ pointer: at || '/', kind: 'value', category: 'other-schema-keyword', left: left.length, right: right.length });
+    }
+    for (let index = 0; index < maxLength; index += 1) {
+      const child = joinPointer(at, index);
+      if (index >= left.length) {
+        differences.push({ pointer: child, kind: 'missing', category: 'structure', left: null, right: shortValue(right[index]) });
+      } else if (index >= right.length) {
+        differences.push({ pointer: child, kind: 'extra', category: 'structure', left: shortValue(left[index]), right: null });
+      } else {
+        compare(left[index], right[index], child, differences);
+      }
+    }
     return;
   }
   if (left !== right) differences.push({ pointer: at || '/', kind: 'value', category: category(at, 'value'), left: shortValue(left), right: shortValue(right) });
@@ -128,10 +166,10 @@ async function resolveSpecRoot(argument) {
   throw new Error('no tidas-spec root found; pass --spec-root');
 }
 
-async function buildReport(specRoot, siteCommit = null) {
+export async function buildReport(specRoot, siteCommit = null) {
   const specSchemaRoot = path.join(specRoot, 'assets', 'tidas', 'schemas');
-  const names = (await (await import('node:fs/promises')).readdir(publicSchemaRoot)).filter((name) => name.endsWith('.json')).sort();
-  const specNames = (await (await import('node:fs/promises')).readdir(specSchemaRoot)).filter((name) => name.endsWith('.json')).sort();
+  const names = (await readdir(publicSchemaRoot)).filter((name) => name.endsWith('.json')).sort();
+  const specNames = (await readdir(specSchemaRoot)).filter((name) => name.endsWith('.json')).sort();
   const differences = [];
   const files = [];
   for (const name of [...new Set([...names, ...specNames])].sort()) {
@@ -180,15 +218,17 @@ async function buildReport(specRoot, siteCommit = null) {
   };
 }
 
-const args = process.argv.slice(2);
-const valueFor = (flag) => { const index = args.indexOf(flag); return index >= 0 ? args[index + 1] : undefined; };
-const specRoot = await resolveSpecRoot(valueFor('--spec-root'));
-const report = await buildReport(specRoot, valueFor('--site-commit'));
-const reportPath = valueFor('--report');
-const checkPath = valueFor('--check');
-if (checkPath) {
-  const expected = JSON.parse(await readFile(path.resolve(checkPath), 'utf8'));
-  if (JSON.stringify(expected) !== JSON.stringify(report)) throw new Error(`comparison report is stale: ${checkPath}`);
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const args = process.argv.slice(2);
+  const valueFor = (flag) => { const index = args.indexOf(flag); return index >= 0 ? args[index + 1] : undefined; };
+  const specRoot = await resolveSpecRoot(valueFor('--spec-root'));
+  const report = await buildReport(specRoot, valueFor('--site-commit'));
+  const reportPath = valueFor('--report');
+  const checkPath = valueFor('--check');
+  if (checkPath) {
+    const expected = JSON.parse(await readFile(path.resolve(checkPath), 'utf8'));
+    if (JSON.stringify(expected) !== JSON.stringify(report)) throw new Error(`comparison report is stale: ${checkPath}`);
+  }
+  if (reportPath) await writeFile(path.resolve(reportPath), `${JSON.stringify(report, null, 2)}\n`);
+  console.log(JSON.stringify(report.summary));
 }
-if (reportPath) await writeFile(path.resolve(reportPath), `${JSON.stringify(report, null, 2)}\n`);
-console.log(JSON.stringify(report.summary));

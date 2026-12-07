@@ -1,8 +1,8 @@
 version: 1
 layout: repo
-lastReviewedAt: "2026-12-06"
-lastReviewedCommit: "b43d87edd6e4281c2d9285b0c80d3bd587946a67"
-lastReviewedNote: "TIDAS #125: reviewed four-locale tidas-to-ai MCP repository links updated from linancn/tiangong-lca-mcp to tiangong-lca/mcp; site contracts and validation gates unchanged."
+lastReviewedAt: "2026-12-07"
+lastReviewedCommit: "4fa7eb410def871935a6d2c0b0c8d09dced7cdea"
+lastReviewedNote: "TIDAS #134: reviewed Tier-3 audit fixes (spec comparison/sync, versioned archive fail-fast, Windows verify-site guard, offline schema SHA-256 check, 4-locale retired-path/search alignment, Algolia removal, and dead asset/code cleanup); ownership, coverage, and Docpact rules remain aligned."
 # Historical review note, 2026-08-25: Issue #56 confirmed that the existing ownership, scripts/*.mjs coverage, routing, and site-runtime rules governed the exact Node 24.19.0, pnpm 11.23.0, and TypeScript 7.0.2 toolchain and its Node contracts.
 
 catalog:

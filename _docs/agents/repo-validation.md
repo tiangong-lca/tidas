@@ -29,9 +29,9 @@ checkPaths:
   - app/**
   - components/**
   - .github/workflows/**
-lastReviewedAt: 2026-12-06
-lastReviewedCommit: b43d87edd6e4281c2d9285b0c80d3bd587946a67
-lastReviewedNote: "TIDAS #125: reviewed four-locale tidas-to-ai MCP repository links updated from linancn/tiangong-lca-mcp to tiangong-lca/mcp; validation checks verified green."
+lastReviewedAt: 2026-12-07
+lastReviewedCommit: 4fa7eb410def871935a6d2c0b0c8d09dced7cdea
+lastReviewedNote: "TIDAS #134: reviewed Tier-3 audit fixes adding compare-tidas-spec unit tests, explicit-archive fail-fast tests, offline public/schemas SHA-256 checks, split sync negative tests, 4-locale retired-path verification, Windows verify-site fixes, and Algolia/dead-asset removal."
 related:
   - ../../AGENTS.md
   - ../../.docpact/config.yaml
@@ -111,7 +111,7 @@ for bounded discovery and the live merge-authority check before bot intake.
 - every `WebSite`, `TechArticle`, and `BreadcrumbList` JSON-LD payload is valid JSON: locale homes emit `WebSite` and documentation pages emit `TechArticle` referencing `https://www.tiangong.earth/#organization`, and every `BreadcrumbList` uses ordered `ListItem` entries whose absolute URLs resolve to real exported pages;
 - every locale home renders static SSR `<a href>` links to all five required sibling hosts (`www`, `prism`, `docs`, `pcr`, `lcdn`) and no exported page links to non-canonical Chinese `/zh/` aliases on static siblings.
 
-`scripts/content-contract.test.mjs` checks the source-side contracts that must fail before static generation: substantive four-locale section indexes, `pagesIndex` de-duplication, page-tree-derived directories, responsive brand labels, complete Schema inventory coverage and role counts, viewer derivation boundaries, CLI release authority, locale-preserving platform links, beginner-facing homepage and inventory language, four root glossaries, and the boundary between automated checks and professional LCA judgement.
+`scripts/content-contract.test.mjs` checks the source-side contracts that must fail before static generation: substantive four-locale section indexes, `pagesIndex` de-duplication, page-tree-derived directories, responsive brand labels, complete Schema inventory coverage and role counts, offline SHA-256 parity of all 18 normative `public/schemas/*.json` files and `tidas_data_types_viewer.json` against `content/tidas-spec-source.json`, viewer derivation boundaries, CLI release authority, locale-preserving platform links, beginner-facing homepage and inventory language, four root glossaries, and the boundary between automated checks and professional LCA judgement.
 
 For the loaded taxonomy page, browser proof must also show:
 
