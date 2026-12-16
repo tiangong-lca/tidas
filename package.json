@@ -24,11 +24,11 @@
     "lint": "pnpm exec markdownlint-cli2 '**/*.md' '**/*.mdx' '#node_modules' '#content/docs/.source'"
   },
   "dependencies": {
-    "@fumadocs/language": "0.2.21",
-    "fumadocs-core": "16.19.7",
+    "@fumadocs/language": "0.2.22",
+    "fumadocs-core": "16.20.2",
     "fumadocs-mdx": "15.6.4",
-    "fumadocs-ui": "16.19.7",
-    "next": "16.4.6",
+    "fumadocs-ui": "16.20.2",
+    "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
