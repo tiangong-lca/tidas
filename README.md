@@ -23,8 +23,8 @@ checkPaths:
   - content/docs/**
   - scripts/**
   - .github/workflows/publish-docs.yml
-lastReviewedAt: 2026-12-07
-lastReviewedCommit: 4fa7eb410def871935a6d2c0b0c8d09dced7cdea
+lastReviewedAt: "2026-12-28"
+lastReviewedCommit: "9edf2d14e536a9b009288833c8a559decd67d519"
 lastReviewedNote: "TIDAS #134: updated NEXT_PUBLIC_SEARCH_MODE contract to static-only after removing unused algoliasearch dependency/branch, and reviewed Tier-3 test and asset cleanup changes."
 ---
 
