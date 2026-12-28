@@ -15,9 +15,7 @@ const workflowSources = fs
 
 const allowedActions = new Set([
   'actions/checkout',
-  'actions/cache',
   'actions/upload-artifact',
-  'dtolnay/rust-toolchain',
   'pnpm/setup',
 ]);
 

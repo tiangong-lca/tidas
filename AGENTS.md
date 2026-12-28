@@ -30,8 +30,8 @@ checkPaths:
   - public/schemas/**
   - scripts/**
   - .github/workflows/**
-lastReviewedAt: 2026-12-07
-lastReviewedCommit: 4fa7eb410def871935a6d2c0b0c8d09dced7cdea
+lastReviewedAt: "2026-12-28"
+lastReviewedCommit: "9edf2d14e536a9b009288833c8a559decd67d519"
 lastReviewedNote: "TIDAS #134: reviewed Tier-3 audit fixes across spec comparison/sync, versioned archive fail-fast, Windows verify-site compatibility, offline schema SHA-256 contract, 4-locale retired-path and search consistency, Algolia dead-branch/dependency removal, and dead asset/code cleanup; repo ownership and publication invariants unchanged."
 related:
   - .docpact/config.yaml
