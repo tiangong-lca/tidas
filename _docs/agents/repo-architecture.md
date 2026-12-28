@@ -27,8 +27,8 @@ checkPaths:
   - scripts/*.test.mjs
   - edgeone.json
   - .github/workflows/publish-docs.yml
-lastReviewedAt: 2026-12-07
-lastReviewedCommit: 4fa7eb410def871935a6d2c0b0c8d09dced7cdea
+lastReviewedAt: "2026-12-28"
+lastReviewedCommit: "9edf2d14e536a9b009288833c8a559decd67d519"
 lastReviewedNote: "TIDAS #134: reviewed Tier-3 audit fixes aligning /api/search with category-index filtering, removing unused Algolia runtime branch/dependency, removing unused VideoEmbed and orphan public/img assets, and hardening spec-compare/sync/verify scripts; site architecture unchanged."
 related:
   - ../../AGENTS.md

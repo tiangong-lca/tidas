@@ -29,8 +29,8 @@ checkPaths:
   - app/**
   - components/**
   - .github/workflows/**
-lastReviewedAt: 2026-12-07
-lastReviewedCommit: 4fa7eb410def871935a6d2c0b0c8d09dced7cdea
+lastReviewedAt: "2026-12-28"
+lastReviewedCommit: "9edf2d14e536a9b009288833c8a559decd67d519"
 lastReviewedNote: "TIDAS #134: reviewed Tier-3 audit fixes adding compare-tidas-spec unit tests, explicit-archive fail-fast tests, offline public/schemas SHA-256 checks, split sync negative tests, 4-locale retired-path verification, Windows verify-site fixes, and Algolia/dead-asset removal."
 related:
   - ../../AGENTS.md
